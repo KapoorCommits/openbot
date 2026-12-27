@@ -373,24 +373,22 @@ export function createRemoteFileReceiver<E, R>(
         total + frame.size > MOBILE_ATTACHMENT_BYTES * 2 ||
         downloads.size >= 10
       ) {
+        const reason = sourceText(
+          frame.size <= MOBILE_ATTACHMENT_BYTES
+            ? "error.remote.tooManyDownloads"
+            : open.length > 0
+              ? "error.remote.fileTooLarge"
+              : "error.remote.attachmentTooLarge",
+        );
         yield* sendFrame(
           encodeTeamProtocolV2Frame({
             version: 2,
             type: "file-cancel",
             transferId: frame.transferId,
-            reason: "Attachments must be 10 MB or smaller. Download fewer files at once.",
+            reason,
           }),
         );
-        fail(
-          frame.transferId,
-          sourceText(
-            frame.size <= MOBILE_ATTACHMENT_BYTES
-              ? "error.remote.tooManyDownloads"
-              : open.length > 0
-                ? "error.remote.fileTooLarge"
-                : "error.remote.attachmentTooLarge",
-          ),
-        );
+        fail(frame.transferId, reason);
         return true;
       }
       const native = nativeDigest();
