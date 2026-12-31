@@ -191,6 +191,7 @@ export function useChatMotion(
   const [sendSettling, setSendSettling] = useState(false);
   const pending = useRef<{ baseline: string | null; first: boolean; fromLatest: boolean } | null>(null);
   const followLatest = useRef(true);
+  const drags = useRef(0);
   const [keyboardLiftBehavior, setKeyboardLiftBehavior] = useState<"whenAtEnd" | "never">("whenAtEnd");
   const [latestGeneration, setLatestGeneration] = useState(0);
   const lastRequiredInputId = useRef(requiredInputId);
@@ -278,10 +279,16 @@ export function useChatMotion(
     return () => clearTimeout(timer);
   }, [sendSettling, releaseSendFreeze]);
   useEffect(() => {
-    if (!openingFollow || !ready || catchingUp) return;
-    const timer = setTimeout(() => setOpeningFollow(false), OPENING_FOLLOW_MS);
+    if (!openingFollow || !ready || !hasRows || !historyVisible || catchingUp) return;
+    const startDrags = drags.current;
+    const timer = setTimeout(() => {
+      setOpeningFollow(false);
+      const list = listRef.current;
+      if (!list || drags.current !== startDrags || !followLatest.current || pending.current) return;
+      if (list.getState().distanceFromEnd > LANDED_DISTANCE) void list.scrollToEnd({ animated: false });
+    }, OPENING_FOLLOW_MS);
     return () => clearTimeout(timer);
-  }, [openingFollow, ready, catchingUp]);
+  }, [openingFollow, ready, hasRows, historyVisible, catchingUp]);
   useLayoutEffect(() => {
     if (requiredInputId !== lastRequiredInputId.current && requiredInputId && followLatest.current && shown.current) {
       if (requiredInputFrame.current !== null) cancelAnimationFrame(requiredInputFrame.current);
@@ -505,7 +512,6 @@ export function useChatMotion(
     },
     [keyboardHeight, keyboardOffset],
   );
-  const drags = useRef(0);
   const userScrolls = useRef(false);
   const onScrollBeginDrag = useCallback(() => {
     clearChartTooltips();
