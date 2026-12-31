@@ -1256,9 +1256,10 @@ export const ChatComposer = memo(function ChatComposer({
                     style={[
                       {
                         position: "absolute",
-                        left: FIELD_INSET,
-                        right: trailingInset,
+                        start: FIELD_INSET,
+                        end: trailingInset + openTextOffset,
                         maxWidth: rowTextWidth,
+                        overflow: "hidden",
                         top: 0,
                         bottom: 0,
                         justifyContent: "center",
